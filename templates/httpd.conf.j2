@@ -1,0 +1,30 @@
+ServerRoot "/etc/httpd"
+PidFile run/httpd.pid
+
+Listen {{ apache_port }}
+
+Include conf.modules.d/*.conf
+
+User apache
+Group apache
+
+ServerAdmin root@localhost
+ServerName localhost:{{ apache_port }}
+
+DocumentRoot "/var/www/html"
+
+<Directory "/var/www/html">
+    Options Indexes FollowSymLinks
+    AllowOverride None
+    Require all granted
+</Directory>
+
+TypesConfig /etc/mime.types
+
+AddDefaultCharset UTF-8
+
+ErrorLog "logs/error_log"
+LogLevel warn
+
+LogFormat "%h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\"" combined
+CustomLog "logs/access_log" combined

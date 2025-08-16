@@ -1,0 +1,88 @@
+---
+- name: Configure Apache Web Server
+  hosts: webservers
+  become: yes
+  vars_files:
+    - group_vars/all.yml
+
+  handlers:
+    - name: restart apache
+      service:
+        name: httpd
+        state: restarted
+
+  tasks:
+    - name: Install Apache and required packages
+      dnf:
+        name: 
+          - httpd
+          - python3-policycoreutils
+          - httpd-tools
+          - mod_ssl
+        state: present
+
+    - name: Configure SELinux for Apache
+      shell: |
+        setsebool -P httpd_can_network_connect 1
+        restorecon -Rv /etc/httpd/
+      changed_when: false
+
+    - name: Create required Apache directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      with_items:
+        - /etc/httpd/conf
+        - /etc/httpd/conf.d
+        - /etc/httpd/conf.modules.d
+        - /var/log/httpd
+        - /run/httpd
+
+    - name: Copy default Apache configuration files
+      shell: |
+        cp -r /usr/share/httpd/conf/* /etc/httpd/conf/
+        cp -r /usr/share/httpd/conf.d/* /etc/httpd/conf.d/
+        cp -r /usr/share/httpd/conf.modules.d/* /etc/httpd/conf.modules.d/
+        chown -R root:root /etc/httpd
+        find /etc/httpd -type f -exec chmod 644 {} \;
+        find /etc/httpd -type d -exec chmod 755 {} \;
+      changed_when: false
+
+    - name: Ensure correct permissions on Apache directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        owner: apache
+        group: apache
+        mode: '0755'
+      with_items:
+        - /etc/httpd
+        - /var/www/html
+        - /var/log/httpd
+
+    - name: Configure Apache port
+      template:
+        src: templates/httpd.conf.j2
+        dest: /etc/httpd/conf/httpd.conf
+        owner: root
+        group: root
+        mode: '0644'
+      notify: restart apache
+
+    - name: Copy index.html template
+      template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+        owner: apache
+        group: apache
+        mode: '0644'
+      notify: restart apache
+
+    - name: Ensure Apache is running and enabled
+      service:
+        name: httpd
+        state: started
+        enabled: yes

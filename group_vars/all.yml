@@ -1,0 +1,4 @@
+---
+# Web server configuration
+apache_port: 80
+website_name: "My AWS Demo Site"

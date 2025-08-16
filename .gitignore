@@ -1,0 +1,23 @@
+# Ansible
+*.retry
+
+# SSH Keys
+*.pem
+*.key
+
+# Environment variables
+.env
+
+# System files
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
